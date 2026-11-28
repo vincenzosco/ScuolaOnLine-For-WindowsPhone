@@ -8,7 +8,7 @@ using System.Text;
 namespace ScuolaOnLine.Api
 {
     /// <summary>Archivio dei file di log. Su telefono è lo spazio isolato dell'app.</summary>
-    public interface IAppLogStore
+    internal interface IAppLogStore
     {
         string[] ListFiles();
         bool Exists(string name);
@@ -23,7 +23,7 @@ namespace ScuolaOnLine.Api
     /// Windows Phone 8. Lo script tools\esporta-log.ps1 copia questi file in
     /// %USERPROFILE%\Downloads\ScuolaOnLine-log sul PC.
     /// </summary>
-    public sealed class IsolatedStorageLogStore : IAppLogStore
+    internal sealed class IsolatedStorageLogStore : IAppLogStore
     {
         private const string Folder = AppLog.FolderName;
 
@@ -99,7 +99,7 @@ namespace ScuolaOnLine.Api
     /// Log dettagliato su file con rotazione e mascheramento dei dati sensibili.
     /// Non solleva mai eccezioni: un problema di logging non deve rompere l'app.
     /// </summary>
-    public static class AppLog
+    internal static class AppLog
     {
         public const string FolderName = "log";
         private const int MaxValueLength = 160;

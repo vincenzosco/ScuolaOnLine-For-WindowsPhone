@@ -63,6 +63,8 @@ namespace ScuolaOnLine
         private void Application_Launching(object sender, LaunchingEventArgs e)
         {
             AppLog.Info("app", "Avvio dell'app (versione " + System.Reflection.Assembly.GetExecutingAssembly().FullName + ")");
+            TileService.EnsureAgent();
+            TileUpdater.Apply(TileState.Load() ?? TileSnapshot.SignedOut());
         }
 
         // Codice da eseguire quando l'applicazione viene attivata (portata in primo piano)
@@ -70,6 +72,7 @@ namespace ScuolaOnLine
         private void Application_Activated(object sender, ActivatedEventArgs e)
         {
             AppLog.Info("app", "App riattivata");
+            TileService.EnsureAgent();
         }
 
         // Codice da eseguire quando l'applicazione viene disattivata (inviata in background)

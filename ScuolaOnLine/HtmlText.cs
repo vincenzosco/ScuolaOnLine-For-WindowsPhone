@@ -8,7 +8,7 @@ namespace ScuolaOnLine
     /// Le descrizioni dell'API arrivano come frammenti HTML: qui diventano testo
     /// semplice, preservando a capo e ripulendo i tag.
     /// </summary>
-    public static class HtmlText
+    internal static class HtmlText
     {
         private static readonly Dictionary<string, string> Entities = CreateEntities();
 

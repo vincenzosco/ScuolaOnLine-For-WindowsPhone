@@ -91,6 +91,7 @@ namespace ScuolaOnLine
                     }
 
                     SessionStore.SaveLogin(schoolCode, username);
+                    CredentialStore.Save(schoolCode, username, PasswordBox.Password);
                     PasswordBox.Password = String.Empty;
                     ShowDashboard();
                     LoadDashboard();
@@ -269,6 +270,39 @@ namespace ScuolaOnLine
                 AppLog.Warn("ui", "Dashboard con problemi: " + String.Join(" | ", problems.ToArray()));
                 DashboardStatusText.Text = String.Join("\n", problems.ToArray()) + "\n\n" + ErrorReport.LogHintShort;
             }
+
+            UpdateTile();
+        }
+
+        /// <summary>Ricalcola compiti e media per la tile con la sessione già aperta.</summary>
+        private void UpdateTile()
+        {
+            ChildInfo child = AppState.SelectedChild;
+            ClassInfo cls = AppState.SelectedClass;
+            if (client.Session == null || child == null || cls == null)
+                return;
+
+            long periodStart = AppState.PeriodStart;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                TileSnapshot snapshot = TileService.RefreshNow(client, child, cls, periodStart);
+                if (snapshot == null)
+                    return;
+
+                Deployment.Current.Dispatcher.BeginInvoke(delegate
+                {
+                    try
+                    {
+                        if (TileUpdater.Exists(TileKind.Cycle))
+                            TileImages.Ensure(snapshot);
+                        TileUpdater.Apply(snapshot);
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLog.Error("tile", "Aggiornamento della tile non riuscito", ex);
+                    }
+                });
+            });
         }
 
         private void BuildChildrenButtons()
@@ -459,12 +493,21 @@ namespace ScuolaOnLine
                 NavigationService.Navigate(new Uri("/LogPage.xaml", UriKind.Relative));
         }
 
+        private void OpenTile_Click(object sender, RoutedEventArgs e)
+        {
+            AppLog.Info("ui", "Apertura pagina tile");
+            if (NavigationService != null)
+                NavigationService.Navigate(new Uri("/TilePage.xaml", UriKind.Relative));
+        }
+
         private void Logout_Click(object sender, RoutedEventArgs e)
         {
             AppLog.Info("auth", "Logout richiesto dall'utente");
             client.ClearSession();
             AppState.Reset();
             SessionStore.Clear();
+            CredentialStore.Clear();
+            TileUpdater.Apply(TileSnapshot.SignedOut());
             PasswordBox.Password = String.Empty;
             ShowLogin();
             ShowLoginError(null);

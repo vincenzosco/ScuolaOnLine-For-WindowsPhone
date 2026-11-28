@@ -23,7 +23,7 @@ namespace ScuolaOnLine.Api
     /// La password viaggia solo nella chiamata "login", in chiaro dentro il JSON
     /// base64 (il canale e' HTTPS): non viene mai memorizzata su disco.
     /// </summary>
-    public static class ApiProtocol
+    internal static class ApiProtocol
     {
         public const string Endpoint = "https://scuolaonline.soluzione-web.it/App2/controller.scuola25.php";
         public const string AppId = "solApp16";

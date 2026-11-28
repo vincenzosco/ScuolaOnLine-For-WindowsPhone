@@ -49,13 +49,60 @@ class Wp8ShellTests(unittest.TestCase):
         self.assertIn("UsernameBox.Text", code)
         self.assertIn("PasswordBox.Password", code)
 
-    def test_password_is_never_persisted_on_the_device(self):
+    def test_password_is_stored_only_encrypted_for_the_background_tile(self):
         store = read(STORE)
         self.assertNotIn("PasswordBox", store)
-        self.assertNotIn("login_password", store)
         self.assertIn("SchoolCodeKey", store)
         self.assertIn("UsernameKey", store)
         self.assertIn("IsolatedStorageSettings", store)
+        credentials = read(APP / "Api" / "CredentialStore.cs")
+        self.assertIn("ProtectedData.Protect", credentials)
+        self.assertIn("ProtectedData.Unprotect", credentials)
+        self.assertIn("credentials.dat", credentials)
+        self.assertIn("CredentialStore.Clear", read(CODE))
+
+    def test_live_tiles_cover_flip_iconic_and_cycle_with_wide_support(self):
+        manifest = read(APP / "Properties" / "WMAppManifest.xml")
+        self.assertIn("<HasLarge>true</HasLarge>", manifest)
+        self.assertIn("BackgroundServiceAgent", manifest)
+        self.assertIn('Source="ScuolaOnLine.Agent"', manifest)
+        self.assertIn("ScuolaOnLine.Agent.ScheduledAgent", manifest)
+        updater = read(APP / "Api" / "TileUpdater.cs")
+        for token in [
+            "FlipTileData", "IconicTileData", "CycleTileData",
+            "WideBackContent", "WideBackgroundImage", "WideContent1",
+            "CycleImages", "isostore:/Shared/ShellContent",
+        ]:
+            self.assertIn(token, updater)
+        project = read(APP / "ScuolaOnLine.csproj")
+        self.assertIn("ScuolaOnLine.Agent.csproj", project)
+        self.assertIn("TilePage.xaml", project)
+
+    def test_tile_updates_run_periodically_and_in_the_background(self):
+        service = read(APP / "Api" / "TileService.cs")
+        self.assertIn("PeriodicTask", service)
+        self.assertIn("ScheduledActionService.Add", service)
+        self.assertIn("TimeoutMilliseconds = 5000", service)
+        self.assertIn("TileState.Save", service)
+        self.assertIn("TileUpdater.Apply", service)
+        agent = read(ROOT / "ScuolaOnLine.Agent" / "ScheduledAgent.cs")
+        self.assertIn("ScheduledTaskAgent", agent)
+        self.assertIn("TileService.RefreshInBackground", agent)
+        self.assertIn("NotifyComplete", agent)
+
+    def test_tile_shows_today_tomorrow_and_overall_average(self):
+        snapshot = read(APP / "Api" / "TileSnapshot.cs")
+        self.assertIn('"data_scadenza"', snapshot)
+        self.assertIn('"fatto"', snapshot)
+        self.assertIn('"media"', snapshot)
+        self.assertIn('"peso"', snapshot)
+        self.assertIn("WideBackText", snapshot)
+        self.assertIn("MediaLine", snapshot)
+        self.assertIn("Media 7,25", read(ROOT / "tests" / "tile_harness.cs"))
+        page = read(APP / "TilePage.xaml.cs")
+        self.assertIn("TileService.RefreshNow", page)
+        self.assertIn("TileUpdater.Pin", page)
+        self.assertIn("TileImages.Ensure", page)
 
     def test_protocol_uses_the_official_endpoint_and_jsonp_wrapper(self):
         protocol = read(PROTOCOL)

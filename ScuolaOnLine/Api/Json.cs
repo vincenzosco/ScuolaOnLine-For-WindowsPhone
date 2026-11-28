@@ -9,7 +9,7 @@ namespace ScuolaOnLine.Api
     /// Oggetto JSON. Windows Phone 8 non dispone di System.Text.Json, quindi il
     /// protocollo usa questo dizionario con un parser scritto a mano.
     /// </summary>
-    public sealed class JsonObject : Dictionary<string, object>
+    internal sealed class JsonObject : Dictionary<string, object>
     {
         public JsonObject()
             : base(StringComparer.Ordinal)
@@ -53,7 +53,7 @@ namespace ScuolaOnLine.Api
         }
     }
 
-    public static class Json
+    internal static class Json
     {
         public static JsonObject ParseObject(string text)
         {
@@ -113,6 +113,8 @@ namespace ScuolaOnLine.Api
                 return fallback;
             if (value is long)
                 return (long)value;
+            if (value is int)
+                return (int)value;
             if (value is double)
                 return (long)(double)value;
             if (value is bool)
@@ -139,6 +141,8 @@ namespace ScuolaOnLine.Api
                 return (double)value;
             if (value is long)
                 return (long)value;
+            if (value is int)
+                return (int)value;
 
             string text = value as string;
             double parsed;
@@ -153,6 +157,8 @@ namespace ScuolaOnLine.Api
                 return (bool)value;
             if (value is long)
                 return (long)value != 0;
+            if (value is int)
+                return (int)value != 0;
             if (value is double)
                 return (double)value != 0;
             string text = value as string;

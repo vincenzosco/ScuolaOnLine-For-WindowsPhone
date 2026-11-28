@@ -10,7 +10,7 @@ using System.Threading;
 namespace ScuolaOnLine.Api
 {
     /// <summary>Dati restituiti dal metodo "login" e riusati in ogni chiamata.</summary>
-    public sealed class UserSession
+    internal sealed class UserSession
     {
         public string Code { get; set; }
         public string Username { get; set; }
@@ -53,7 +53,7 @@ namespace ScuolaOnLine.Api
         }
     }
 
-    public sealed class ApiResult
+    internal sealed class ApiResult
     {
         public bool Ok { get; set; }
         public bool SessionExpired { get; set; }
@@ -83,10 +83,16 @@ namespace ScuolaOnLine.Api
     /// Client del protocollo ScuolaOnLine. Le chiamate sono sincrone: le pagine
     /// le eseguono su un thread di background con <see cref="CallAsync"/>.
     /// </summary>
-    public sealed class ScuolaOnLineClient
+    internal sealed class ScuolaOnLineClient
     {
         private static readonly ScuolaOnLineClient shared = new ScuolaOnLineClient();
         private readonly CookieContainer cookies = new CookieContainer();
+
+        /// <summary>
+        /// Tempo massimo per una chiamata. L'agente in background ne ha solo 25
+        /// secondi in tutto, quindi lo abbassa prima di iniziare.
+        /// </summary>
+        public int TimeoutMilliseconds = 35000;
 
         /// <summary>Istanza condivisa da tutte le pagine dell'app.</summary>
         public static ScuolaOnLineClient Shared
@@ -627,7 +633,7 @@ namespace ScuolaOnLine.Api
                     completed.Set();
                 }
 
-                if (!completed.WaitOne(35000))
+                if (!completed.WaitOne(TimeoutMilliseconds))
                     throw new WebException("Tempo di risposta scaduto.", WebExceptionStatus.Timeout);
             }
 

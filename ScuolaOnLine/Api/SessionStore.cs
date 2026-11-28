@@ -4,8 +4,9 @@ using System.IO.IsolatedStorage;
 namespace ScuolaOnLine.Api
 {
     /// <summary>
-    /// Ricorda solo codice scuola e nome utente. La password non viene mai
-    /// salvata: la sessione vive in memoria e scade alla chiusura dell'app.
+    /// Ricorda codice scuola e nome utente per precompilare il login. La password
+    /// non passa da qui: quando serve all'agente in background viene salvata a
+    /// parte, cifrata con DPAPI, in <see cref="CredentialStore"/>.
     /// </summary>
     public static class SessionStore
     {

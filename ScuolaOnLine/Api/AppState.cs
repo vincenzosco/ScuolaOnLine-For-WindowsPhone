@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace ScuolaOnLine.Api
 {
-    public sealed class ChildInfo
+    internal sealed class ChildInfo
     {
         public string Id { get; set; }
         public string Name { get; set; }
@@ -20,13 +20,13 @@ namespace ScuolaOnLine.Api
         }
     }
 
-    public sealed class SubjectInfo
+    internal sealed class SubjectInfo
     {
         public string Id { get; set; }
         public string Label { get; set; }
     }
 
-    public sealed class PeriodInfo
+    internal sealed class PeriodInfo
     {
         public string Id { get; set; }
         public string Label { get; set; }
@@ -37,7 +37,7 @@ namespace ScuolaOnLine.Api
         public string SingleGrade { get; set; }
     }
 
-    public sealed class ClassInfo
+    internal sealed class ClassInfo
     {
         public string Id { get; set; }
         public string FullName { get; set; }
@@ -88,7 +88,7 @@ namespace ScuolaOnLine.Api
     }
 
     /// <summary>Stato condiviso fra le pagine dopo il login.</summary>
-    public static class AppState
+    internal static class AppState
     {
         private static readonly List<ChildInfo> children = new List<ChildInfo>();
         private static readonly Dictionary<string, ClassInfo> classes = new Dictionary<string, ClassInfo>(StringComparer.Ordinal);

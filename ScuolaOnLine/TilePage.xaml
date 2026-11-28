@@ -1,0 +1,49 @@
+<phone:PhoneApplicationPage
+    x:Class="ScuolaOnLine.TilePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:phone="clr-namespace:Microsoft.Phone.Controls;assembly=Microsoft.Phone"
+    xmlns:shell="clr-namespace:Microsoft.Phone.Shell;assembly=Microsoft.Phone"
+    FontFamily="{StaticResource PhoneFontFamilyNormal}"
+    FontSize="{StaticResource PhoneFontSizeNormal}"
+    Foreground="{StaticResource PhoneForegroundBrush}"
+    SupportedOrientations="Portrait" Orientation="Portrait"
+    shell:SystemTray.IsVisible="True">
+
+    <ScrollViewer Background="{StaticResource PhoneBackgroundBrush}">
+        <StackPanel Margin="24,18,24,28">
+
+            <TextBlock Text="Tile della schermata Start" Style="{StaticResource PhoneTextTitle2Style}" TextWrapping="Wrap" />
+            <TextBlock Text="Compiti di oggi e domani e media generale, anche nella tile grande e media."
+                       Style="{StaticResource PhoneTextSubtleStyle}" TextWrapping="Wrap" Margin="0,2,0,16" />
+
+            <TextBlock Text="ULTIMO AGGIORNAMENTO" Style="{StaticResource PhoneTextSmallStyle}"
+                       Foreground="{StaticResource PhoneAccentBrush}" Margin="0,0,0,4" />
+            <TextBlock x:Name="StatusText" Style="{StaticResource PhoneTextNormalStyle}" TextWrapping="Wrap" />
+            <TextBlock x:Name="SummaryText" Style="{StaticResource PhoneTextLargeStyle}" TextWrapping="Wrap" Margin="0,8,0,0" />
+            <TextBlock x:Name="ErrorText" Style="{StaticResource PhoneTextSmallStyle}" Foreground="#FFFF6A00"
+                       TextWrapping="Wrap" Visibility="Collapsed" Margin="0,6,0,0" />
+
+            <Button x:Name="UpdateButton" Content="AGGIORNA ADESSO" Click="Update_Click" HorizontalAlignment="Stretch" Margin="0,18,0,0" />
+
+            <TextBlock Text="AGGIORNAMENTO AUTOMATICO" Style="{StaticResource PhoneTextSmallStyle}"
+                       Foreground="{StaticResource PhoneAccentBrush}" Margin="0,22,0,4" />
+            <TextBlock x:Name="AgentText" Style="{StaticResource PhoneTextNormalStyle}" TextWrapping="Wrap" />
+            <Button x:Name="AgentButton" Content="ATTIVA" Click="Agent_Click" HorizontalAlignment="Stretch" Margin="0,10,0,0" />
+            <TextBlock Text="Windows Phone 8 esegue l'agente ogni ~30 minuti (il minimo è 30, non 15). L'app aggiorna comunque la tile subito all'apertura, a ogni AGGIORNA e dopo il login."
+                       Style="{StaticResource PhoneTextSmallStyle}" TextWrapping="Wrap" Opacity="0.7" Margin="0,8,0,0" />
+
+            <TextBlock Text="TILE AGGIUNTIVE" Style="{StaticResource PhoneTextSmallStyle}"
+                       Foreground="{StaticResource PhoneAccentBrush}" Margin="0,22,0,4" />
+            <TextBlock Text="Puoi bloccare sulla Start anche una tile per i compiti e una per la media. Si aggiornano insieme alla principale."
+                       Style="{StaticResource PhoneTextSmallStyle}" TextWrapping="Wrap" Opacity="0.75" Margin="0,0,0,10" />
+
+            <Button x:Name="FlipButton" Content="TILE COMPITI (FLIP GRANDE)" Click="Flip_Click" HorizontalAlignment="Stretch" />
+            <Button x:Name="IconicButton" Content="TILE MEDIA (ICONIC)" Click="Iconic_Click" HorizontalAlignment="Stretch" Margin="0,6,0,0" />
+            <Button x:Name="CycleButton" Content="TILE COMPITI (CYCLE)" Click="Cycle_Click" HorizontalAlignment="Stretch" Margin="0,6,0,0" />
+
+            <TextBlock Text="Se le tile aggiuntive non si aggiornano, controlla Impostazioni &gt; batteria e risparmio energetico: il risparmio energetico può sospendere gli agenti."
+                       Style="{StaticResource PhoneTextSmallStyle}" TextWrapping="Wrap" Opacity="0.6" Margin="0,16,0,0" />
+        </StackPanel>
+    </ScrollViewer>
+</phone:PhoneApplicationPage>

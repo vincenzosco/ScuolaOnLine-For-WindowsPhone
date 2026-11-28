@@ -7,7 +7,7 @@ namespace ScuolaOnLine
     /// Compone i messaggi di errore mostrati nell'app, aggiungendo sempre il
     /// rimando ai file di log da leggere.
     /// </summary>
-    public static class ErrorReport
+    internal static class ErrorReport
     {
         public static string Compose(string context, string detail)
         {

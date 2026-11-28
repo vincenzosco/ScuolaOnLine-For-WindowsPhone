@@ -1,0 +1,39 @@
+<phone:PhoneApplicationPage
+    x:Class="ScuolaOnLine.ModulePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:phone="clr-namespace:Microsoft.Phone.Controls;assembly=Microsoft.Phone"
+    xmlns:shell="clr-namespace:Microsoft.Phone.Shell;assembly=Microsoft.Phone"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    FontFamily="{StaticResource PhoneFontFamilyNormal}"
+    FontSize="{StaticResource PhoneFontSizeNormal}"
+    Foreground="{StaticResource PhoneForegroundBrush}"
+    SupportedOrientations="Portrait" Orientation="Portrait"
+    shell:SystemTray.IsVisible="True">
+
+    <Grid x:Name="LayoutRoot" Background="{StaticResource PhoneBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="24,18,24,0">
+            <TextBlock x:Name="TitleText" Style="{StaticResource PhoneTextTitle2Style}" TextWrapping="Wrap" />
+            <TextBlock x:Name="SubtitleText" Style="{StaticResource PhoneTextSubtleStyle}" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <ProgressBar x:Name="LoadingBar" Grid.Row="1" IsIndeterminate="True" Visibility="Collapsed" />
+
+        <ListBox x:Name="RowsList" Grid.Row="2" Margin="0,6,0,0" SelectionChanged="RowSelected" />
+
+        <StackPanel Grid.Row="3" Margin="18,6,18,18">
+            <TextBlock x:Name="MessageText" Style="{StaticResource PhoneTextNormalStyle}" TextWrapping="Wrap" Visibility="Collapsed" />
+            <Button x:Name="PortalButton" Content="APRI IL PORTALE" Click="Portal_Click" Visibility="Collapsed" Margin="0,8,0,0" />
+            <Button Content="AGGIORNA" Click="Refresh_Click" Margin="0,8,0,0" />
+        </StackPanel>
+    </Grid>
+</phone:PhoneApplicationPage>

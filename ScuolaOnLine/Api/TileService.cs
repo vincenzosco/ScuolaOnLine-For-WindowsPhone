@@ -121,7 +121,9 @@ namespace ScuolaOnLine.Api
             }
 
             ScuolaOnLineClient client = new ScuolaOnLineClient();
-            client.TimeoutMilliseconds = 5000;
+            // L'agente ha 25 secondi in tutto: con piu' chiamate il limite va
+            // diviso, altrimenti il sistema lo interrompe prima di aggiornare.
+            client.TimeoutMilliseconds = 4000;
 
             ApiResult login = client.Login(credentials.SchoolCode, credentials.Username, credentials.Password);
             if (!login.Ok)
@@ -147,7 +149,7 @@ namespace ScuolaOnLine.Api
                 ApiResult children = client.GetChildren();
                 if (children.Ok)
                 {
-                    List<object> figli = children.Object.GetArray("figli");
+                    List<object> figli = children.Object.GetList("figli");
                     if (figli.Count > 0)
                     {
                         JsonObject first = Json.AsObject(figli[0]);

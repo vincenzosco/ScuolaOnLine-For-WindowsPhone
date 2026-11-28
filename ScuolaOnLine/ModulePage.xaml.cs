@@ -122,8 +122,10 @@ namespace ScuolaOnLine
             switch (module.Key)
             {
                 case "registro":
-                case "lezioni":
                     LoadRegister(data, child, cls);
+                    break;
+                case "lezioni":
+                    LoadLessons(data, child, cls);
                     break;
                 case "compiti":
                     LoadHomework(data, child, cls);
@@ -203,6 +205,57 @@ namespace ScuolaOnLine
                 data.Message = "Nessuna lezione registrata per oggi.";
         }
 
+        private void LoadLessons(ModuleData data, string child, ClassInfo cls)
+        {
+            if (cls == null || String.IsNullOrEmpty(cls.Id))
+            {
+                data.Message = "Classe non disponibile per l'alunno selezionato.";
+                return;
+            }
+
+            ApiResult result = client.GetClassLessons(child, cls.Id);
+            if (!result.Ok)
+            {
+                Fail(data, result);
+                return;
+            }
+
+            List<JsonObject> lessons = new List<JsonObject>();
+            for (int i = 0; i < result.Items.Count; i++)
+                lessons.Add(Json.AsObject(result.Items[i]));
+            lessons.Sort(delegate(JsonObject a, JsonObject b)
+            {
+                int byDay = a.GetLong("giorno", 0).CompareTo(b.GetLong("giorno", 0));
+                if (byDay != 0)
+                    return byDay;
+                return String.Compare(a.GetString("ora"), b.GetString("ora"), StringComparison.CurrentCulture);
+            });
+
+            for (int i = 0; i < lessons.Count; i++)
+            {
+                JsonObject item = lessons[i];
+                RowItem row = new RowItem();
+                long day = item.GetLong("giorno", 0);
+                row.Title = day > 0 ? ScuolaOnLineClient.FormatDate(day) : item.GetString("ora");
+                string subject = AppState.SubjectLabel(item.GetString("materia_id"));
+                if (subject.Length == 0)
+                    subject = item.GetString("materia");
+                row.Subtitle = subject;
+                string meta = Join(item.GetString("ora") + " " + item.GetString("orario"), item.GetString("prof_nome"));
+                meta = Join(meta, item.GetString("aula_nome"));
+                row.Meta = Join(meta, item.GetString("modalita_nome"));
+                if (item.GetBool("firma", false))
+                    row.Badge = "\u2713";
+                row.DetailModule = "lezione";
+                row.DetailId = item.GetString("lez_id");
+                row.DetailTitle = row.Title;
+                data.Rows.Add(row);
+            }
+
+            if (data.Rows.Count == 0)
+                data.Message = "Nessuna lezione registrata.";
+        }
+
         private void LoadHomework(ModuleData data, string child, ClassInfo cls)
         {
             if (cls == null || String.IsNullOrEmpty(cls.Id))
@@ -218,9 +271,19 @@ namespace ScuolaOnLine
                 return;
             }
 
+            // Ordinare sull'istante di consegna, non sulla data formattata:
+            // "31/12" verrebbe prima di "01/01" con un confronto testuale.
+            List<JsonObject> homework = new List<JsonObject>();
             for (int i = 0; i < result.Items.Count; i++)
+                homework.Add(Json.AsObject(result.Items[i]));
+            homework.Sort(delegate(JsonObject a, JsonObject b)
             {
-                JsonObject item = Json.AsObject(result.Items[i]);
+                return b.GetLong("data_scadenza", 0).CompareTo(a.GetLong("data_scadenza", 0));
+            });
+
+            for (int i = 0; i < homework.Count; i++)
+            {
+                JsonObject item = homework[i];
                 RowItem row = new RowItem();
                 string subject = AppState.SubjectLabel(item.GetString("materia_id"));
                 row.Title = subject.Length == 0 ? "Compito" : subject;
@@ -238,7 +301,6 @@ namespace ScuolaOnLine
                 data.Rows.Add(row);
             }
 
-            SortByMetaDescending(data.Rows);
             if (data.Rows.Count == 0)
                 data.Message = "Nessun compito assegnato.";
         }
@@ -333,8 +395,29 @@ namespace ScuolaOnLine
             }
 
             data.Rows.Sort(delegate(RowItem a, RowItem b) { return String.Compare(a.Title, b.Title, StringComparison.CurrentCulture); });
+
+            double sum = 0;
+            int votes = 0;
+            for (int i = 0; i < result.Items.Count; i++)
+            {
+                JsonObject item = Json.AsObject(result.Items[i]);
+                if (!String.Equals(item.GetString("media"), "1", StringComparison.Ordinal))
+                    continue;
+
+                object pesoValue;
+                double peso = item.TryGetValue("peso", out pesoValue) ? Json.AsDouble(pesoValue, 0) : 0;
+                if (peso < 1)
+                    continue;
+
+                sum += peso;
+                votes++;
+            }
+            if (votes > 0)
+                data.Message = "Media generale " + (sum / votes).ToString("0.00", ScuolaOnLineClient.Italian) +
+                               " su " + votes + (votes == 1 ? " voto." : " voti.");
+
             if (data.Rows.Count == 0)
-                data.Message = "Nessun voto pubblicato.";
+                data.Message = Join(data.Message, "Nessun voto pubblicato.");
         }
 
         private void LoadReportCard(ModuleData data, string child)
@@ -386,6 +469,14 @@ namespace ScuolaOnLine
                 row.Meta = period.Label;
                 data.Rows.Add(row);
             }
+
+            AddReportInfo(data, "Media", obj.GetString("media"), period.Label);
+            AddReportInfo(data, "Esito", HtmlText.ToSingleLine(obj.GetString("esito_finale")), period.Label);
+            AddReportInfo(data, "Voto di ammissione", HtmlText.ToSingleLine(obj.GetString("giudizio_idoneita")), period.Label);
+            AddReportInfo(data, "Valutazione", HtmlText.ToSingleLine(obj.GetString("valutazione")), period.Label);
+            AddReportInfo(data, "Giudizio orientativo", HtmlText.ToSingleLine(obj.GetString("consiglio_orientativo")), period.Label);
+            AddAttachments(data, obj.GetList("allegati"), period.Label);
+            AddAttachments(data, obj.GetList("file_pagelle"), period.Label);
 
             if (data.Rows.Count == 0)
                 data.Message = "Pagella non ancora pubblicata.";
@@ -495,6 +586,8 @@ namespace ScuolaOnLine
                 row.Meta = ScuolaOnLineClient.FormatDate(item.GetLong("data", 0));
                 row.LinkUrl = AbsoluteUrl(item.GetString("url"));
                 row.DocumentId = item.GetString("id");
+                if (!item.GetBool("letto", false))
+                    row.Badge = "nuovo";
                 data.Rows.Add(row);
             }
 
@@ -524,12 +617,17 @@ namespace ScuolaOnLine
                 row.Meta = paid > 0
                     ? "Pagato il " + ScuolaOnLineClient.FormatShortDate(paid)
                     : (due > 0 ? "Scadenza " + ScuolaOnLineClient.FormatShortDate(due) : String.Empty);
+                string method = item.GetString("modalita");
+                if (method.Length > 0)
+                    row.Meta = Join(row.Meta, method);
                 row.Badge = FormatMoney(item.GetString("importo"));
                 data.Rows.Add(row);
             }
 
             if (data.Rows.Count == 0)
                 data.Message = "Nessun movimento.";
+            else
+                data.Message = "Totale " + FormatMoney(Total(result.Items, "importo").ToString("0.00", CultureInfo.InvariantCulture));
         }
 
         private void LoadWallet(ModuleData data, string child)
@@ -553,6 +651,8 @@ namespace ScuolaOnLine
 
             if (data.Rows.Count == 0)
                 data.Message = "Nessun movimento del borsellino.";
+            else
+                data.Message = "Saldo " + FormatMoney(Total(result.Items, "importo").ToString("0.00", CultureInfo.InvariantCulture));
         }
 
         // ------------------------------------------------------------------
@@ -672,12 +772,48 @@ namespace ScuolaOnLine
             return result;
         }
 
-        private static void SortByMetaDescending(List<RowItem> items)
+        private static void AddReportInfo(ModuleData data, string title, string value, string period)
         {
-            items.Sort(delegate(RowItem a, RowItem b)
+            value = (value ?? String.Empty).Trim();
+            if (value.Length == 0)
+                return;
+
+            RowItem row = new RowItem();
+            row.Title = title;
+            row.Subtitle = value;
+            row.Meta = period;
+            data.Rows.Add(row);
+        }
+
+        private static void AddAttachments(ModuleData data, List<object> attachments, string period)
+        {
+            for (int i = 0; i < attachments.Count; i++)
             {
-                return String.Compare(b.Meta, a.Meta, StringComparison.CurrentCulture);
-            });
+                object raw = attachments[i];
+                JsonObject attachment = Json.AsObject(raw);
+                string name = attachment.GetString("nome");
+                string url = attachment.GetString("url");
+                if (name.Length == 0 && url.Length == 0)
+                    continue;
+
+                RowItem row = new RowItem();
+                row.Title = name.Length == 0 ? "Allegato" : name;
+                row.Subtitle = url;
+                row.Meta = period;
+                data.Rows.Add(row);
+            }
+        }
+
+        private static double Total(List<object> items, string field)
+        {
+            double total = 0;
+            for (int i = 0; i < items.Count; i++)
+            {
+                object value;
+                if (Json.AsObject(items[i]).TryGetValue(field, out value))
+                    total += Json.AsDouble(value, 0);
+            }
+            return total;
         }
 
         private static string FormatMoney(string value)

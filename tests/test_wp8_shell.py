@@ -82,13 +82,51 @@ class Wp8ShellTests(unittest.TestCase):
         service = read(APP / "Api" / "TileService.cs")
         self.assertIn("PeriodicTask", service)
         self.assertIn("ScheduledActionService.Add", service)
-        self.assertIn("TimeoutMilliseconds = 5000", service)
+        self.assertIn("TimeoutMilliseconds = 4000", service)
         self.assertIn("TileState.Save", service)
         self.assertIn("TileUpdater.Apply", service)
         agent = read(ROOT / "ScuolaOnLine.Agent" / "ScheduledAgent.cs")
         self.assertIn("ScheduledTaskAgent", agent)
         self.assertIn("TileService.RefreshInBackground", agent)
         self.assertIn("NotifyComplete", agent)
+
+    def test_lessons_module_uses_the_full_class_history(self):
+        client = read(APP / "Api" / "ScuolaOnLineClient.cs")
+        self.assertIn('Create("get_class_lex")', client)
+        modules = read(MODULE_PAGE)
+        self.assertIn("private void LoadLessons", modules)
+        self.assertIn('GetLong("giorno", 0)', modules)
+
+    def test_dashboard_reads_homework_grouped_by_child(self):
+        code = read(CODE)
+        self.assertIn('GetObject("domani_compiti")', code)
+        self.assertIn("homeworkByChild.GetList", code)
+        self.assertIn('GetString("me")', code)
+
+    def test_class_subjects_and_disabled_menu_names_are_complete(self):
+        state = read(APP / "Api" / "AppState.cs")
+        self.assertIn('"materieTutte"', state)
+        catalog = read(MODULES)
+        for name in [
+            "Comunicazioni e note", "Note disciplinari", "Borsellino ed estratto conto mensa",
+            "Questionari", "Voti periodo", "Voti quotidiani", "Documenti", "Movimenti",
+        ]:
+            self.assertIn(name, catalog, "Nome menu mancante: " + name)
+
+    def test_attachments_accept_arrays_and_indexed_objects(self):
+        json_code = read(APP / "Api" / "Json.cs")
+        self.assertIn("public static List<object> AsList", json_code)
+        detail = read(APP / "DetailPage.xaml.cs")
+        self.assertIn('GetList("allegati")', detail)
+        self.assertIn('GetList("al")', detail)
+
+    def test_votes_and_report_card_show_the_overall_average(self):
+        modules = read(MODULE_PAGE)
+        self.assertIn("Media generale", modules)
+        self.assertIn('GetString("media")', modules)
+        self.assertIn("esito_finale", modules)
+        self.assertIn("giudizio_idoneita", modules)
+        self.assertIn("consiglio_orientativo", modules)
 
     def test_tile_shows_today_tomorrow_and_overall_average(self):
         snapshot = read(APP / "Api" / "TileSnapshot.cs")

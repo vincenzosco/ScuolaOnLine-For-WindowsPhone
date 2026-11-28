@@ -158,7 +158,7 @@ namespace ScuolaOnLine
                 ApiResult childrenResult = client.GetChildren();
 
                 List<ChildInfo> children = new List<ChildInfo>();
-                List<object> figli = childrenResult.Ok ? childrenResult.Object.GetArray("figli") : new List<object>();
+                List<object> figli = childrenResult.Ok ? childrenResult.Object.GetList("figli") : new List<object>();
                 for (int i = 0; i < figli.Count; i++)
                 {
                     JsonObject item = Json.AsObject(figli[i]);
@@ -363,9 +363,30 @@ namespace ScuolaOnLine
             }
 
             JsonObject data = today.Object;
-            List<object> lessons = data.GetArray("oggi_ore");
-            List<object> tomorrow = data.GetArray("domani_ore");
-            List<object> homework = data.GetArray("domani_compiti");
+            List<object> lessons = data.GetList("oggi_ore");
+            List<object> tomorrow = data.GetList("domani_ore");
+
+            // domani_compiti e' un oggetto indicizzato per alunno: ogni valore e'
+            // l'elenco dei compiti di quel figlio (non un elenco piatto).
+            List<object> homework = new List<object>();
+            JsonObject homeworkByChild = data.GetObject("domani_compiti");
+            if (homeworkByChild.Count > 0)
+            {
+                string selectedChild = AppState.SelectedChildId ?? String.Empty;
+                homework = homeworkByChild.GetList(selectedChild);
+                if (homework.Count == 0 && homeworkByChild.Count == 1)
+                {
+                    foreach (KeyValuePair<string, object> pair in homeworkByChild)
+                    {
+                        homework = Json.AsList(pair.Value);
+                        break;
+                    }
+                }
+            }
+            else
+            {
+                homework = data.GetList("domani_compiti");
+            }
 
             AddLine(OggiPanel, "LEZIONI DI OGGI", true, 1);
             if (lessons.Count == 0)
@@ -373,12 +394,15 @@ namespace ScuolaOnLine
             for (int i = 0; i < lessons.Count; i++)
             {
                 JsonObject lesson = Json.AsObject(lessons[i]);
-                string subject = AppState.SubjectLabel(lesson.GetString("mp"));
-                if (subject.Length == 0)
-                    subject = lesson.GetString("mp");
-                string teacher = lesson.GetString("de");
-                if (teacher.Length == 0)
-                    teacher = lesson.GetString("dp");
+                // mp/me e dp/de: l'app ufficiale preferisce me/de solo se diversi.
+                string subject = lesson.GetString("mp");
+                string effective = lesson.GetString("me");
+                if (effective.Length > 0 && effective != subject)
+                    subject = effective;
+                string teacher = lesson.GetString("dp");
+                string effectiveTeacher = lesson.GetString("de");
+                if (effectiveTeacher.Length > 0 && effectiveTeacher != teacher)
+                    teacher = effectiveTeacher;
                 string row = lesson.GetString("no") + " " + lesson.GetString("or") + " \u00B7 " + subject;
                 if (teacher.Length > 0)
                     row += " \u00B7 " + teacher;
@@ -407,10 +431,10 @@ namespace ScuolaOnLine
                 {
                     JsonObject item = Json.AsObject(homework[i]);
                     string subject = AppState.SubjectLabel(item.GetString("materia_id"));
-                    string text = item.GetString("descrizione");
-                    if (String.IsNullOrEmpty(text))
-                        text = item.GetString("titolo");
-                    string row = String.IsNullOrEmpty(subject) ? text : subject + ": " + HtmlText.ToSingleLine(text);
+                    string text = HtmlText.ToSingleLine(item.GetString("descrizione"));
+                    if (text.Length == 0)
+                        text = HtmlText.ToSingleLine(item.GetString("titolo"));
+                    string row = String.IsNullOrEmpty(subject) ? text : subject + ": " + text;
                     AddLine(OggiPanel, (item.GetBool("fatto", false) ? "\u2713 " : "\u25CB ") + row, false, 1);
                 }
             }
@@ -507,7 +531,14 @@ namespace ScuolaOnLine
             AppState.Reset();
             SessionStore.Clear();
             CredentialStore.Clear();
-            TileUpdater.Apply(TileSnapshot.SignedOut());
+            try
+            {
+                TileUpdater.Apply(TileSnapshot.SignedOut());
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error("tile", "Ripristino della tile dopo il logout non riuscito", ex);
+            }
             PasswordBox.Password = String.Empty;
             ShowLogin();
             ShowLoginError(null);

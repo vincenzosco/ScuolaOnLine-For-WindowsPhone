@@ -51,6 +51,16 @@ namespace ScuolaOnLine.Api
             object value;
             return TryGetValue(key, out value) ? Json.AsArray(value) : new List<object>();
         }
+
+        /// <summary>
+        /// Elenco che accetta sia un array sia un oggetto indicizzato (per
+        /// esempio gli allegati restituiti come { "0": {...}, "1": {...} }).
+        /// </summary>
+        public List<object> GetList(string key)
+        {
+            object value;
+            return TryGetValue(key, out value) ? Json.AsList(value) : new List<object>();
+        }
     }
 
     internal static class Json
@@ -90,6 +100,19 @@ namespace ScuolaOnLine.Api
         {
             List<object> list = value as List<object>;
             return list ?? new List<object>();
+        }
+
+        public static List<object> AsList(object value)
+        {
+            List<object> list = value as List<object>;
+            if (list != null)
+                return list;
+
+            JsonObject obj = value as JsonObject;
+            if (obj != null)
+                return new List<object>(obj.Values);
+
+            return new List<object>();
         }
 
         public static string AsString(object value)

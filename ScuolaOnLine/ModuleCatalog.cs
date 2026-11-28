@@ -11,7 +11,7 @@ namespace ScuolaOnLine
         public string Title { get; set; }
         public string Glyph { get; set; }
         public string Section { get; set; }
-        public string MenuName { get; set; }
+        public string[] MenuNames { get; set; }
     }
 
     /// <summary>
@@ -27,34 +27,34 @@ namespace ScuolaOnLine
             Module("lezioni", "Lezioni", "\u270E", "didattica", "Registro di classe"),
             Module("compiti", "Compiti", "\u2713", "didattica", "Compiti"),
             Module("virtualclassroom", "Aula virtuale", "\u25B6", "didattica", "Virtual Classroom"),
-            Module("documenti", "Documenti", "\u25A4", "didattica", null),
+            Module("documenti", "Documenti", "\u25A4", "didattica", "Documenti"),
             Module("planner", "Planner", "\u25A6", "didattica", "Planner classe"),
 
-            Module("assenze", "Assenze", "\u2717", "diario", "Assenze"),
+            Module("assenze", "Assenze", "\u2717", "diario", "Assenze", "Assenze Giustificazioni"),
             Module("mensa", "Mensa", "\u2615", "diario", "Presenze mensa"),
             Module("extra1", "Attività extra-scolastica 1", "\u2605", "diario", "Presenze extra 1"),
             Module("extra2", "Attività extra-scolastica 2", "\u2605", "diario", "Presenze extra 2"),
             Module("colloqui", "Colloqui", "\u260E", "diario", "Colloqui docenti"),
 
-            Module("voti", "Voti", "\u2605", "valutazioni", null),
-            Module("pagelle", "Pagelle", "\u25A4", "valutazioni", null),
+            Module("voti", "Voti", "\u2605", "valutazioni", "Voti", "Voti quotidiani", "Voti media", "Voti firma"),
+            Module("pagelle", "Pagelle", "\u25A4", "valutazioni", "Pagelle", "Voti periodo"),
 
-            Module("note", "Note e comunicazioni", "\u2709", "servizi", null),
-            Module("avvisi", "Avvisi", "\u26A0", "servizi", null),
-            Module("messaggi", "Messaggi", "\u2709", "servizi", null),
-            Module("questionari", "Questionari", "\u2753", "servizi", null),
-            Module("movimenti", "Movimenti", "\u20AC", "servizi", null),
-            Module("borsellino", "Borsellino", "\u20AC", "servizi", null)
+            Module("note", "Note e comunicazioni", "\u2709", "servizi", "Comunicazioni e note", "Note disciplinari"),
+            Module("avvisi", "Avvisi", "\u26A0", "servizi", "Avvisi", "Avviso"),
+            Module("messaggi", "Messaggi", "\u2709", "servizi", "Messaggi"),
+            Module("questionari", "Questionari", "\u2753", "servizi", "Questionari"),
+            Module("movimenti", "Movimenti", "\u20AC", "servizi", "Movimenti"),
+            Module("borsellino", "Borsellino", "\u20AC", "servizi", "Borsellino ed estratto conto mensa")
         };
 
-        private static ModuleDefinition Module(string key, string title, string glyph, string section, string menuName)
+        private static ModuleDefinition Module(string key, string title, string glyph, string section, params string[] menuNames)
         {
             ModuleDefinition module = new ModuleDefinition();
             module.Key = key;
             module.Title = title;
             module.Glyph = glyph;
             module.Section = section;
-            module.MenuName = menuName;
+            module.MenuNames = menuNames ?? new string[0];
             return module;
         }
 
@@ -81,7 +81,17 @@ namespace ScuolaOnLine
                 ModuleDefinition module = modules[i];
                 if (!String.Equals(module.Section, section, StringComparison.Ordinal))
                     continue;
-                if (Api.AppState.IsModuleHidden(module.MenuName))
+
+                bool hidden = false;
+                for (int h = 0; h < module.MenuNames.Length; h++)
+                {
+                    if (Api.AppState.IsModuleHidden(module.MenuNames[h]))
+                    {
+                        hidden = true;
+                        break;
+                    }
+                }
+                if (hidden)
                     continue;
 
                 Button button = new Button();

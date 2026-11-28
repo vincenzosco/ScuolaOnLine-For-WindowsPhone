@@ -56,18 +56,12 @@ namespace ScuolaOnLine.Api
             info.Id = obj.GetString("classe_id");
             info.FullName = obj.GetString("classe_nome_completo");
 
-            List<object> subjects = obj.GetArray("materie");
-            for (int i = 0; i < subjects.Count; i++)
-            {
-                JsonObject item = Json.AsObject(subjects[i]);
-                SubjectInfo subject = new SubjectInfo();
-                subject.Id = item.GetString("id");
-                subject.Label = item.GetString("label");
-                if (!String.IsNullOrEmpty(subject.Id))
-                    info.Subjects.Add(subject);
-            }
+            // "materie" contiene le materie della classe; "materieTutte" contiene
+            // anche le etichette di tutte le materie usate da compiti e voti.
+            AddSubjects(info, obj.GetList("materie"));
+            AddSubjects(info, obj.GetList("materieTutte"));
 
-            List<object> periods = obj.GetArray("periodi");
+            List<object> periods = obj.GetList("periodi");
             for (int i = 0; i < periods.Count; i++)
             {
                 JsonObject item = Json.AsObject(periods[i]);
@@ -84,6 +78,38 @@ namespace ScuolaOnLine.Api
             }
 
             return info;
+        }
+
+        private static void AddSubjects(ClassInfo info, List<object> items)
+        {
+            for (int i = 0; i < items.Count; i++)
+            {
+                JsonObject item = Json.AsObject(items[i]);
+                string id = item.GetString("id");
+                if (String.IsNullOrEmpty(id))
+                    continue;
+
+                string label = item.GetString("label");
+                bool known = false;
+                for (int s = 0; s < info.Subjects.Count; s++)
+                {
+                    if (info.Subjects[s].Id != id)
+                        continue;
+
+                    known = true;
+                    if (String.IsNullOrEmpty(info.Subjects[s].Label) && !String.IsNullOrEmpty(label))
+                        info.Subjects[s].Label = label;
+                    break;
+                }
+
+                if (known)
+                    continue;
+
+                SubjectInfo subject = new SubjectInfo();
+                subject.Id = id;
+                subject.Label = label;
+                info.Subjects.Add(subject);
+            }
         }
     }
 

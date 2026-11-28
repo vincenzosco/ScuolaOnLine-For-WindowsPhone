@@ -211,12 +211,29 @@ namespace ScuolaOnLine
                 if (text.Length == 0)
                     continue;
 
+                bool sent = String.Equals(item.GetString("tp"), "I", StringComparison.Ordinal);
+                string author = sent ? "Tu" : item.GetString("p");
+                if (author.Length == 0)
+                    author = sent ? "Tu" : "Loro";
+
                 if (when > 0)
                 {
+                    builder.Append(author).Append(" \u00B7 ");
                     builder.Append(ScuolaOnLineClient.FromUnix(when).ToString("dd/MM/yyyy HH:mm", ScuolaOnLineClient.Italian));
                     builder.Append('\n');
                 }
                 builder.Append(text);
+
+                List<object> attachments = item.GetList("al");
+                for (int a = 0; a < attachments.Count; a++)
+                {
+                    JsonObject attachment = Json.AsObject(attachments[a]);
+                    string name = attachment.GetString("nome");
+                    string url = attachment.GetString("url");
+                    builder.Append("\nAllegato: ").Append(name.Length == 0 ? "file" : name);
+                    if (url.Length > 0)
+                        builder.Append(" ").Append(url);
+                }
                 builder.Append("\n\n");
             }
 
@@ -229,7 +246,7 @@ namespace ScuolaOnLine
 
         private static string Attachments(JsonObject obj)
         {
-            List<object> attachments = obj.GetArray("allegati");
+            List<object> attachments = obj.GetList("allegati");
             if (attachments.Count == 0)
                 return String.Empty;
 

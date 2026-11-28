@@ -64,7 +64,14 @@ namespace ScuolaOnLine
         {
             AppLog.Info("app", "Avvio dell'app (versione " + System.Reflection.Assembly.GetExecutingAssembly().FullName + ")");
             TileService.EnsureAgent();
-            TileUpdater.Apply(TileState.Load() ?? TileSnapshot.SignedOut());
+            try
+            {
+                TileUpdater.Apply(TileState.Load() ?? TileSnapshot.SignedOut());
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error("tile", "Aggiornamento della tile all'avvio non riuscito", ex);
+            }
         }
 
         // Codice da eseguire quando l'applicazione viene attivata (portata in primo piano)

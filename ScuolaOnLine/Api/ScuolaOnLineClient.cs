@@ -251,6 +251,15 @@ namespace ScuolaOnLine.Api
             return Call(payload);
         }
 
+        public ApiResult GetClassLessons(string childId, string classId)
+        {
+            JsonObject payload = Create("get_class_lex");
+            payload["fid"] = childId;
+            payload["cid"] = classId;
+            payload["uid"] = Session == null ? null : Session.Code;
+            return Call(payload);
+        }
+
         public ApiResult GetLesson(string lessonId)
         {
             JsonObject payload = Create("get_lezione");
@@ -291,7 +300,8 @@ namespace ScuolaOnLine.Api
         {
             JsonObject payload = Create("get_voti");
             payload["fid"] = childId;
-            payload["ti"] = fromUnix;
+            // L'app ufficiale parte due giorni prima dell'inizio del periodo.
+            payload["ti"] = fromUnix > 172800 ? fromUnix - 172800 : fromUnix;
             payload["tf"] = NowUnix();
             payload["cid"] = classId;
             return Call(payload);

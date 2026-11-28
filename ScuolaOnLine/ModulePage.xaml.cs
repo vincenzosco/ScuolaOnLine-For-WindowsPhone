@@ -71,6 +71,7 @@ namespace ScuolaOnLine
             MessageText.Visibility = Visibility.Collapsed;
             PortalButton.Visibility = Visibility.Collapsed;
             rows.Clear();
+            AppLog.Info("ui", "Modulo " + module.Key + " alunno=" + AppState.SelectedChildId);
 
             ThreadPool.QueueUserWorkItem(delegate
             {
@@ -81,8 +82,9 @@ namespace ScuolaOnLine
                 }
                 catch (Exception ex)
                 {
+                    AppLog.Error("ui", "Modulo " + module.Key + " non caricato", ex);
                     data = new ModuleData();
-                    data.Message = "Errore durante il caricamento: " + ex.Message;
+                    data.Message = "Errore durante il caricamento: " + ex.Message + "\n\n" + ErrorReport.LogHintShort;
                 }
 
                 Deployment.Current.Dispatcher.BeginInvoke(delegate
@@ -590,13 +592,19 @@ namespace ScuolaOnLine
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Impossibile aprire il documento: " + ex.Message, "Documento", MessageBoxButton.OK);
+                AppLog.Error("ui", "Apertura documento fallita", ex);
+                MessageBox.Show(ErrorReport.Compose("Impossibile aprire il documento", ex.Message), "Documento", MessageBoxButton.OK);
             }
 
             if (!String.IsNullOrEmpty(row.DocumentId))
             {
                 string documentId = row.DocumentId;
-                ThreadPool.QueueUserWorkItem(delegate { client.MarkDocumentRead(documentId); });
+                ThreadPool.QueueUserWorkItem(delegate
+                {
+                    ApiResult result = client.MarkDocumentRead(documentId);
+                    if (!result.Ok)
+                        AppLog.Warn("api", "update_documento " + documentId + ": " + result.Error);
+                });
             }
         }
 
@@ -615,7 +623,8 @@ namespace ScuolaOnLine
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Impossibile aprire il browser: " + ex.Message, "Portale", MessageBoxButton.OK);
+                AppLog.Error("ui", "Apertura portale fallita", ex);
+                MessageBox.Show(ErrorReport.Compose("Impossibile aprire il browser", ex.Message), "Portale", MessageBoxButton.OK);
             }
         }
 
@@ -623,11 +632,12 @@ namespace ScuolaOnLine
         // Helper
         // ------------------------------------------------------------------
 
-        private static void Fail(ModuleData data, ApiResult result)
+        private void Fail(ModuleData data, ApiResult result)
         {
-            data.Message = result.SessionExpired
+            AppLog.Error("api", "Modulo " + module.Key + " non caricato: " + (result.Error ?? "operazione non riuscita"));
+            data.Message = (result.SessionExpired
                 ? "Sessione scaduta: torna indietro ed effettua di nuovo il login."
-                : (result.Error ?? "Operazione non riuscita.");
+                : (result.Error ?? "Operazione non riuscita.")) + "\n\n" + ErrorReport.LogHintShort;
             data.ShowPortal = result.SessionExpired;
         }
 

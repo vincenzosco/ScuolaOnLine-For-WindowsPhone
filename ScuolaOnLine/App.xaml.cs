@@ -6,6 +6,7 @@ using System.Windows.Markup;
 using System.Windows.Navigation;
 using Microsoft.Phone.Controls;
 using Microsoft.Phone.Shell;
+using ScuolaOnLine.Api;
 using ScuolaOnLine.Resources;
 
 namespace ScuolaOnLine
@@ -61,24 +62,28 @@ namespace ScuolaOnLine
         // Questo codice non verrà eseguito quando l'applicazione viene riattivata
         private void Application_Launching(object sender, LaunchingEventArgs e)
         {
+            AppLog.Info("app", "Avvio dell'app (versione " + System.Reflection.Assembly.GetExecutingAssembly().FullName + ")");
         }
 
         // Codice da eseguire quando l'applicazione viene attivata (portata in primo piano)
         // Questo codice non verrà eseguito al primo avvio dell'applicazione
         private void Application_Activated(object sender, ActivatedEventArgs e)
         {
+            AppLog.Info("app", "App riattivata");
         }
 
         // Codice da eseguire quando l'applicazione viene disattivata (inviata in background)
         // Questo codice non verrà eseguito alla chiusura dell'applicazione
         private void Application_Deactivated(object sender, DeactivatedEventArgs e)
         {
+            AppLog.Info("app", "App disattivata");
         }
 
         // Codice da eseguire alla chiusura dell'applicazione (ad esempio se l'utente fa clic su Indietro)
         // Questo codice non verrà eseguito quando l'applicazione viene disattivata
         private void Application_Closing(object sender, ClosingEventArgs e)
         {
+            AppLog.Info("app", "App chiusa");
         }
 
         // Codice da eseguire se un'operazione di navigazione ha esito negativo
@@ -94,10 +99,25 @@ namespace ScuolaOnLine
         // Codice da eseguire in caso di eccezioni non gestite
         private void Application_UnhandledException(object sender, ApplicationUnhandledExceptionEventArgs e)
         {
+            AppLog.Error("crash", "Eccezione non gestita", e.ExceptionObject as Exception);
+
             if (Debugger.IsAttached)
             {
                 // Si è verificata un'eccezione non gestita; inserire un'interruzione nel debugger
                 Debugger.Break();
+            }
+
+            try
+            {
+                MessageBox.Show(
+                    "Si è verificato un errore imprevisto. " + AppLog.LogHint,
+                    "ScuolaOnLine",
+                    MessageBoxButton.OK);
+                e.Handled = true;
+            }
+            catch
+            {
+                // Se anche il messaggio fallisce l'app può chiudersi: il log resta su disco.
             }
         }
 

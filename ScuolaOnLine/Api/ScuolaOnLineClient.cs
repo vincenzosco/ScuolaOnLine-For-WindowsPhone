@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Net;
@@ -157,6 +158,7 @@ namespace ScuolaOnLine.Api
             if (data.GetInt("success", 0) != 1)
             {
                 string description = data.GetString("description");
+                AppLog.Warn("auth", "Login non riuscito per " + username + ": " + description);
                 return ApiResult.Failure(String.IsNullOrEmpty(description) ? "Login non riuscito." : description);
             }
 
@@ -165,9 +167,14 @@ namespace ScuolaOnLine.Api
                 return ApiResult.Failure("Il profilo restituito non contiene il ruolo.");
             if (!String.Equals(session.Ruolo, "Alunni", StringComparison.OrdinalIgnoreCase) &&
                 !String.Equals(session.Ruolo, "Responsabili", StringComparison.OrdinalIgnoreCase))
+            {
+                AppLog.Warn("auth", "Profilo non autorizzato: ruolo=" + session.Ruolo);
                 return ApiResult.Failure("Profilo non autorizzato: l'app è riservata ad alunni e genitori.");
+            }
 
             Session = session;
+            AppLog.Info("auth", "Login riuscito: " + code + " utente=" + session.Username + " ruolo=" + session.Ruolo +
+                        " code=" + session.Code);
             return result;
         }
 
@@ -447,56 +454,78 @@ namespace ScuolaOnLine.Api
             if (payload == null)
                 throw new ArgumentNullException("payload");
             if (String.IsNullOrEmpty(Database))
+            {
+                AppLog.Error("api", "Chiamata senza codice scuola: " + payload.GetString("m"));
                 return ApiResult.Failure("Codice scuola mancante.");
+            }
 
-            string uri = ApiProtocol.BuildRequestUri(payload);
-            string body;
+            string method = payload.GetString("m");
+            AppLog.ApiRequest(method, payload);
+            Stopwatch watch = Stopwatch.StartNew();
+
+            string body = null;
+            ApiResult result = null;
             try
             {
-                body = Download(uri);
+                body = Download(ApiProtocol.BuildRequestUri(payload));
             }
             catch (WebException ex)
             {
-                return ApiResult.Failure(DescribeNetworkError(ex));
+                AppLog.Error("http", method + ": " + AppLog.Describe(ex));
+                result = ApiResult.Failure(DescribeNetworkError(ex));
             }
             catch (Exception ex)
             {
-                return ApiResult.Failure("Errore di rete: " + ex.Message);
+                AppLog.Error("http", method + ": " + AppLog.Describe(ex));
+                result = ApiResult.Failure("Errore di rete: " + ex.Message);
             }
 
-            object root;
-            try
+            if (body != null)
             {
-                root = Json.Parse(ApiProtocol.DecodePayload(body));
-            }
-            catch (FormatException ex)
-            {
-                return ApiResult.Failure("Risposta non valida dal server: " + ex.Message);
-            }
-
-            ApiResult result = new ApiResult();
-            result.Root = root;
-            result.Ok = true;
-
-            JsonObject obj = root as JsonObject;
-            if (obj != null)
-            {
-                int success = obj.GetInt("success", 1);
-                if (success == 999)
+                try
                 {
-                    result.Ok = false;
-                    result.SessionExpired = true;
-                    result.Error = "Sessione scaduta: effettua di nuovo il login.";
+                    object root = Json.Parse(ApiProtocol.DecodePayload(body));
+                    result = new ApiResult();
+                    result.Root = root;
+                    result.Ok = true;
+
+                    JsonObject obj = root as JsonObject;
+                    if (obj != null)
+                    {
+                        int success = obj.GetInt("success", 1);
+                        if (success == 999)
+                        {
+                            result.Ok = false;
+                            result.SessionExpired = true;
+                            result.Error = "Sessione scaduta: effettua di nuovo il login.";
+                        }
+                        else if (success == -1)
+                        {
+                            result.Ok = false;
+                            string description = obj.GetString("description");
+                            result.Error = String.IsNullOrEmpty(description) ? "Operazione non riuscita." : description;
+                        }
+                    }
                 }
-                else if (success == -1)
+                catch (FormatException ex)
                 {
-                    result.Ok = false;
-                    string description = obj.GetString("description");
-                    result.Error = String.IsNullOrEmpty(description) ? "Operazione non riuscita." : description;
+                    AppLog.Error("api", method + ": risposta non decodificabile. " + AppLog.Describe(ex) +
+                                  " Corpo: " + Shorten(body, 240));
+                    result = ApiResult.Failure("Risposta non valida dal server: " + ex.Message);
                 }
             }
 
-            return result;
+            watch.Stop();
+            AppLog.ApiResponse(method, result, watch.ElapsedMilliseconds);
+            return result ?? ApiResult.Failure("Risposta vuota dal server.");
+        }
+
+        private static string Shorten(string value, int max)
+        {
+            if (String.IsNullOrEmpty(value))
+                return "(vuoto)";
+            value = value.Replace("\n", " ").Replace("\r", " ");
+            return value.Length <= max ? value : value.Substring(0, max) + "\u2026";
         }
 
         public void CallAsync(JsonObject payload, Action<ApiResult> done)

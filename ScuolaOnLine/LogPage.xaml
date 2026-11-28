@@ -1,0 +1,45 @@
+<phone:PhoneApplicationPage
+    x:Class="ScuolaOnLine.LogPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:phone="clr-namespace:Microsoft.Phone.Controls;assembly=Microsoft.Phone"
+    xmlns:shell="clr-namespace:Microsoft.Phone.Shell;assembly=Microsoft.Phone"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    FontFamily="{StaticResource PhoneFontFamilyNormal}"
+    FontSize="{StaticResource PhoneFontSizeNormal}"
+    Foreground="{StaticResource PhoneForegroundBrush}"
+    SupportedOrientations="Portrait" Orientation="Portrait"
+    shell:SystemTray.IsVisible="True">
+
+    <Grid x:Name="LayoutRoot" Background="{StaticResource PhoneBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="24,18,24,0">
+            <TextBlock Text="Log dell'app" Style="{StaticResource PhoneTextTitle2Style}" />
+            <TextBlock x:Name="PathText" Style="{StaticResource PhoneTextSmallStyle}" TextWrapping="Wrap" Opacity="0.75" />
+            <TextBlock Text="Sul PC esegui tools\esporta-log.ps1 per copiare i file nella cartella Download\\ScuolaOnLine-log." Style="{StaticResource PhoneTextSmallStyle}" TextWrapping="Wrap" Opacity="0.6" Margin="0,4,0,0" />
+            <TextBlock x:Name="FileText" Style="{StaticResource PhoneTextSubtleStyle}" TextWrapping="Wrap" Margin="0,4,0,0" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="12,8,12,0">
+            <StackPanel x:Name="FilesPanel" Orientation="Horizontal" />
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="18,8,18,4">
+            <Button Content="AGGIORNA" Click="Refresh_Click" FontSize="16" Padding="10,4" Margin="0,0,6,0" />
+            <Button Content="INVIA" Click="Email_Click" FontSize="16" Padding="10,4" Margin="0,0,6,0" />
+            <Button Content="CANCELLA" Click="Clear_Click" FontSize="16" Padding="10,4" />
+        </StackPanel>
+
+        <TextBox x:Name="ContentBox" Grid.Row="3" Margin="6,0,6,6" IsReadOnly="True" AcceptsReturn="True"
+                 TextWrapping="Wrap" FontFamily="Consolas" FontSize="13" VerticalScrollBarVisibility="Auto"
+                 HorizontalScrollBarVisibility="Disabled" Background="#FF1F1F1F" Foreground="#FFEDEDED" />
+    </Grid>
+</phone:PhoneApplicationPage>

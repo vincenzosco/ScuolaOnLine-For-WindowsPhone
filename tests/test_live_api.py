@@ -16,6 +16,7 @@ class LiveApiTests(unittest.TestCase):
                 ROOT / "ScuolaOnLine" / "Api" / "Json.cs",
                 ROOT / "ScuolaOnLine" / "Api" / "ApiProtocol.cs",
                 ROOT / "ScuolaOnLine" / "Api" / "ScuolaOnLineClient.cs",
+                ROOT / "ScuolaOnLine" / "Api" / "AppLog.cs",
                 ROOT / "tests" / "live_api_harness.cs",
             ]
             build = subprocess.run(

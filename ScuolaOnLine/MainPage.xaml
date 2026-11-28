@@ -51,6 +51,7 @@
                                     </StackPanel>
                                 </Border>
                                 <Button Content="APRI IL PORTALE NEL BROWSER" Click="OpenPortal_Click" HorizontalAlignment="Stretch" />
+                                <Button Content="LOG DELL'APP" Click="OpenLog_Click" HorizontalAlignment="Stretch" Margin="0,6,0,0" />
                                 <TextBlock Text="Le credenziali sono le stesse del registro elettronico della tua scuola." Style="{StaticResource PhoneTextSmallStyle}" TextWrapping="Wrap" Opacity="0.8" Margin="0,14,0,0" />
                             </StackPanel>
 
@@ -67,6 +68,7 @@
 
                                 <Button Content="AGGIORNA DATI" Click="Refresh_Click" HorizontalAlignment="Stretch" />
                                 <Button Content="APRI IL PORTALE NEL BROWSER" Click="OpenPortal_Click" HorizontalAlignment="Stretch" Margin="0,6,0,0" />
+                                <Button Content="LOG DELL'APP" Click="OpenLog_Click" HorizontalAlignment="Stretch" Margin="0,6,0,0" />
                                 <Button Content="ESCI" Click="Logout_Click" HorizontalAlignment="Stretch" Margin="0,6,0,0" />
                                 <TextBlock x:Name="DashboardStatusText" Style="{StaticResource PhoneTextSmallStyle}" TextWrapping="Wrap" Opacity="0.75" Margin="0,10,0,0" />
                             </StackPanel>

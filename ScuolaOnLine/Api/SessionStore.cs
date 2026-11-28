@@ -12,34 +12,63 @@ namespace ScuolaOnLine.Api
         private const string SchoolCodeKey = "scuolaonline.schoolcode";
         private const string UsernameKey = "scuolaonline.username";
 
+        private static IsolatedStorageSettings Settings
+        {
+            get { return IsolatedStorageSettings.ApplicationSettings; }
+        }
+
         public static void SaveLogin(string schoolCode, string username)
         {
-            IsolatedStorageSettings settings = IsolatedStorageSettings.ApplicationSettings;
-            settings[SchoolCodeKey] = schoolCode ?? String.Empty;
-            settings[UsernameKey] = username ?? String.Empty;
-            settings.Save();
+            try
+            {
+                Settings[SchoolCodeKey] = schoolCode ?? String.Empty;
+                Settings[UsernameKey] = username ?? String.Empty;
+                Settings.Save();
+                AppLog.Info("store", "Ricordati codice scuola e nome utente (password non salvata)");
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error("store", "Salvataggio preferenze non riuscito", ex);
+            }
         }
 
         public static string LoadSchoolCode()
         {
-            IsolatedStorageSettings settings = IsolatedStorageSettings.ApplicationSettings;
-            object value;
-            return settings.TryGetValue(SchoolCodeKey, out value) ? Convert.ToString(value) : String.Empty;
+            return Read(SchoolCodeKey);
         }
 
         public static string LoadUsername()
         {
-            IsolatedStorageSettings settings = IsolatedStorageSettings.ApplicationSettings;
-            object value;
-            return settings.TryGetValue(UsernameKey, out value) ? Convert.ToString(value) : String.Empty;
+            return Read(UsernameKey);
+        }
+
+        private static string Read(string key)
+        {
+            try
+            {
+                object value;
+                return Settings.TryGetValue(key, out value) ? Convert.ToString(value) : String.Empty;
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error("store", "Lettura preferenze non riuscita", ex);
+                return String.Empty;
+            }
         }
 
         public static void Clear()
         {
-            IsolatedStorageSettings settings = IsolatedStorageSettings.ApplicationSettings;
-            settings.Remove(SchoolCodeKey);
-            settings.Remove(UsernameKey);
-            settings.Save();
+            try
+            {
+                Settings.Remove(SchoolCodeKey);
+                Settings.Remove(UsernameKey);
+                Settings.Save();
+                AppLog.Info("store", "Preferenze di accesso cancellate");
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error("store", "Cancellazione preferenze non riuscita", ex);
+            }
         }
     }
 }

@@ -12,6 +12,10 @@ DETAIL_PAGE = APP / "DetailPage.xaml.cs"
 PROTOCOL = APP / "Api" / "ApiProtocol.cs"
 CLIENT = APP / "Api" / "ScuolaOnLineClient.cs"
 STORE = APP / "Api" / "SessionStore.cs"
+APP_LOG = APP / "Api" / "AppLog.cs"
+LOG_PAGE = APP / "LogPage.xaml.cs"
+ERRORS = APP / "ErrorReport.cs"
+EXPORT = ROOT / "tools" / "esporta-log.ps1"
 
 EXPECTED_MODULES = {
     "Registro di classe", "Lezioni", "Compiti", "Aula virtuale", "Assenze", "Mensa",
@@ -87,15 +91,15 @@ class Wp8ShellTests(unittest.TestCase):
         code = read(CODE)
         self.assertIn("PortalLink.CreateUri(SchoolCodeBox.Text)", code)
         self.assertIn("WebBrowserTask task = new WebBrowserTask { Uri = portalUri };", code)
-        self.assertIn("catch (InvalidOperationException)", code)
+        self.assertIn("catch (InvalidOperationException ex)", code)
         self.assertIn("Impossibile aprire il browser", code)
 
     def test_network_failures_are_reported_not_swallowed(self):
         code = read(CODE)
         modules = read(MODULE_PAGE)
-        self.assertIn("ShowLoginError(result.Error)", code)
+        self.assertIn("ErrorReport.Compose(\"Accesso non riuscito\", result.Error)", code)
         self.assertIn("Fail(data, result)", modules)
-        self.assertIn("data.Message = result.SessionExpired", modules)
+        self.assertIn("result.SessionExpired", modules)
         self.assertNotRegex(code, r"catch\s*\([^)]*\)\s*\{\s*\}")
 
     def test_invalid_school_code_reveals_the_code_field_instead_of_silently_failing(self):
@@ -108,6 +112,60 @@ class Wp8ShellTests(unittest.TestCase):
         self.assertIn("HandleExpiredSession", code)
         self.assertIn("client.ClearSession()", code)
         self.assertIn("AppState.Reset()", code)
+
+    def test_detailed_logs_are_written_and_masked(self):
+        log = read(APP_LOG)
+        client = read(CLIENT)
+        self.assertIn('FolderName = "log"', log)
+        self.assertIn("IsolatedStorageFile", log)
+        self.assertIn("TotalLimit = 15L * 1024 * 1024", log)
+        self.assertIn("DeleteAllLocked", log)
+        self.assertIn("ApiRequest", client)
+        self.assertIn("ApiResponse", client)
+        self.assertIn("DescribePayload", log)
+        self.assertIn('"password"', log)
+        self.assertIn('"token"', log)
+        self.assertIn('builder.Append("***")', log)
+
+    def test_errors_point_to_the_log_files(self):
+        errors = read(ERRORS)
+        code = read(CODE)
+        modules = read(MODULE_PAGE)
+        details = read(DETAIL_PAGE)
+        self.assertIn("LogHintShort", errors)
+        self.assertIn("ErrorReport.Compose", code)
+        self.assertIn("ErrorReport.LogHintShort", modules)
+        self.assertIn("ErrorReport.LogHintShort", details)
+
+    def test_log_page_reads_files_and_exports_them(self):
+        page = read(LOG_PAGE)
+        xaml = read(APP / "LogPage.xaml")
+        self.assertIn("AppLog.GetFileNames", page)
+        self.assertIn("AppLog.ReadFile", page)
+        self.assertIn("EmailComposeTask", page)
+        self.assertIn("AppLog.Clear", page)
+        self.assertIn('x:Name="ContentBox"', xaml)
+
+    def test_logging_is_enabled_in_release_builds_too(self):
+        log = read(APP_LOG)
+        project = read(APP / "ScuolaOnLine.csproj")
+        self.assertNotIn("#if DEBUG", log)
+        self.assertNotIn("#if !DEBUG", log)
+        self.assertIn("Release|AnyCPU", project)
+        self.assertIn("TotalLimit", log)
+
+    def test_export_script_copies_logs_to_downloads(self):
+        self.assertTrue(EXPORT.exists(), "script di esportazione mancante")
+        script = read(EXPORT)
+        self.assertIn("ISETool.exe", script)
+        self.assertIn("Downloads\\ScuolaOnLine-log", script)
+        self.assertIn("70ab0229-2863-4d4d-8709-0e9b26621445", script)
+
+    def test_unhandled_errors_are_logged_and_shown(self):
+        app = read(APP / "App.xaml.cs")
+        self.assertIn('AppLog.Error("crash"', app)
+        self.assertIn("AppLog.LogHint", app)
+        self.assertIn("e.Handled = true", app)
 
 
 if __name__ == "__main__":

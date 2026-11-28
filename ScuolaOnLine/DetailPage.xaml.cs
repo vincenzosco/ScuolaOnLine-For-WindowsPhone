@@ -53,6 +53,7 @@ namespace ScuolaOnLine
         {
             LoadingBar.Visibility = Visibility.Visible;
             ErrorText.Visibility = Visibility.Collapsed;
+            AppLog.Info("ui", "Dettaglio " + module + " id=" + id);
 
             ThreadPool.QueueUserWorkItem(delegate
             {
@@ -63,6 +64,7 @@ namespace ScuolaOnLine
                 }
                 catch (Exception ex)
                 {
+                    AppLog.Error("ui", "Dettaglio " + module + " non caricato", ex);
                     data = new DetailData();
                     data.Error = "Errore durante il caricamento: " + ex.Message;
                 }
@@ -77,7 +79,7 @@ namespace ScuolaOnLine
                     AttachmentsText.Text = data.Attachments ?? String.Empty;
                     if (!String.IsNullOrEmpty(data.Error))
                     {
-                        ErrorText.Text = data.Error;
+                        ErrorText.Text = data.Error + "\n\n" + ErrorReport.LogHintShort;
                         ErrorText.Visibility = Visibility.Visible;
                     }
                 });

@@ -77,6 +77,7 @@ namespace ScuolaOnLine
             ShowLoginError(null);
             LoginButton.IsEnabled = false;
             SchoolCodeBox.Text = schoolCode;
+            AppLog.Info("auth", "Tentativo di login: scuola=" + schoolCode + " utente=" + username);
 
             client.LoginAsync(schoolCode, username, PasswordBox.Password, delegate(ApiResult result)
             {
@@ -85,7 +86,7 @@ namespace ScuolaOnLine
                     LoginButton.IsEnabled = true;
                     if (!result.Ok)
                     {
-                        ShowLoginError(result.Error);
+                        ShowLoginError(ErrorReport.Compose("Accesso non riuscito", result.Error));
                         return;
                     }
 
@@ -147,6 +148,7 @@ namespace ScuolaOnLine
             loading = true;
             DashboardStatusText.Text = "Aggiornamento in corso...";
             TodayStatusText.Text = "Caricamento...";
+            AppLog.Info("ui", "Aggiornamento dashboard per " + client.Session.Username);
 
             ThreadPool.QueueUserWorkItem(delegate
             {
@@ -258,7 +260,15 @@ namespace ScuolaOnLine
                 ? "La giornata di " + AppState.SelectedChild.Name
                 : "La giornata di oggi";
 
-            DashboardStatusText.Text = problems.Count == 0 ? String.Empty : String.Join("\n", problems.ToArray());
+            if (problems.Count == 0)
+            {
+                DashboardStatusText.Text = String.Empty;
+            }
+            else
+            {
+                AppLog.Warn("ui", "Dashboard con problemi: " + String.Join(" | ", problems.ToArray()));
+                DashboardStatusText.Text = String.Join("\n", problems.ToArray()) + "\n\n" + ErrorReport.LogHintShort;
+            }
         }
 
         private void BuildChildrenButtons()
@@ -394,10 +404,11 @@ namespace ScuolaOnLine
 
         private void HandleExpiredSession(string message)
         {
+            AppLog.Warn("auth", "Sessione scaduta: ritorno al login. " + message);
             client.ClearSession();
             AppState.Reset();
             ShowLogin();
-            ShowLoginError(String.IsNullOrEmpty(message) ? "Sessione scaduta: effettua di nuovo il login." : message);
+            ShowLoginError(ErrorReport.Compose("Sessione scaduta", String.IsNullOrEmpty(message) ? "effettua di nuovo il login." : message));
         }
 
         // ------------------------------------------------------------------
@@ -427,6 +438,7 @@ namespace ScuolaOnLine
             string key = Convert.ToString(button.Tag);
             if (NavigationService == null)
                 return;
+            AppLog.Info("ui", "Apertura modulo " + key + " per " + AppState.SelectedChildId);
             NavigationService.Navigate(new Uri("/ModulePage.xaml?m=" + key, UriKind.Relative));
         }
 
@@ -440,8 +452,16 @@ namespace ScuolaOnLine
             LoadDashboard();
         }
 
+        private void OpenLog_Click(object sender, RoutedEventArgs e)
+        {
+            AppLog.Info("ui", "Apertura pagina log");
+            if (NavigationService != null)
+                NavigationService.Navigate(new Uri("/LogPage.xaml", UriKind.Relative));
+        }
+
         private void Logout_Click(object sender, RoutedEventArgs e)
         {
+            AppLog.Info("auth", "Logout richiesto dall'utente");
             client.ClearSession();
             AppState.Reset();
             SessionStore.Clear();
@@ -477,9 +497,10 @@ namespace ScuolaOnLine
                 WebBrowserTask task = new WebBrowserTask { Uri = portalUri };
                 task.Show();
             }
-            catch (InvalidOperationException)
+            catch (InvalidOperationException ex)
             {
-                MessageBox.Show("Impossibile aprire il browser in questo momento. Riprova più tardi.", "Portale non disponibile", MessageBoxButton.OK);
+                AppLog.Error("ui", "Apertura del portale non riuscita", ex);
+                MessageBox.Show(ErrorReport.Compose("Impossibile aprire il browser in questo momento. Riprova più tardi.", ex.Message), "Portale non disponibile", MessageBoxButton.OK);
             }
         }
     }
